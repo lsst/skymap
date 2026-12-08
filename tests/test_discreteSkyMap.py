@@ -74,9 +74,17 @@ class DiscreteTestCase(skyMapTestCase.SkyMapTestCase):
         ras = np.random.uniform(low=0.0, high=360.0, size=1000)
         decs = np.random.uniform(low=-90.0, high=90.0, size=1000)
 
-        # Make sure we have points that are just off a tract.
-        wcs = skymap[0].wcs
-        ras2, decs2 = wcs.pixelToSkyArray([-0.5, 10.0], [10.0, -0.5], degrees=True)
+        # Make sure we have points just off a tract, on its edge, just inside
+        # it, and on either side of a patch boundary.  Integer pixel i covers
+        # pixel positions [i - 0.5, i + 0.5).
+        tract = skymap[0]
+        wcs = tract.wcs
+        xPatchEdge = tract.patch_inner_dimensions[0] - 0.5
+        ras2, decs2 = wcs.pixelToSkyArray(
+            [-0.75, -0.5, -0.25, 10.0, 10.0, xPatchEdge - 0.25, xPatchEdge + 0.25],
+            [10.0, 10.0, 10.0, -0.5, -0.25, 10.0, 10.0],
+            degrees=True,
+        )
         ras = np.concatenate((ras, ras2))
         decs = np.concatenate((decs, decs2))
 

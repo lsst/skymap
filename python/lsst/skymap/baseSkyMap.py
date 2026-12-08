@@ -348,8 +348,10 @@ class BaseSkyMap:
             tract = self[tractId]
             wcs = tract.wcs
             x, y = wcs.skyToPixelArray(_ra[indices], _dec[indices], degrees=degrees)
-            xInd = np.floor(x).astype(np.int64) // tract.patch_inner_dimensions[0]
-            yInd = np.floor(y).astype(np.int64) // tract.patch_inner_dimensions[1]
+            # Integer pixel i covers pixel positions [i - 0.5, i + 0.5), as
+            # in the conversion of a geom.Point2D to a geom.Point2I.
+            xInd = np.floor(x + 0.5).astype(np.int64) // tract.patch_inner_dimensions[0]
+            yInd = np.floor(y + 0.5).astype(np.int64) // tract.patch_inner_dimensions[1]
             nx, ny = tract.num_patches
             patchIds[indices] = nx * yInd + xInd
 
