@@ -122,7 +122,14 @@ class HealpixSkyMap(CachingSkyMap):
         -------
         tractInfo : `TractInfo`
             Info for tract whose inner region includes the coord.
+
+        Raises
+        ------
+        ValueError
+            Raised if the position is not finite.
         """
+        if not coord.isFinite():
+            raise ValueError(f"Position {coord} is not finite.")
         theta, phi = coordToAng(coord)
         index = hpgeom.angle_to_pixel(self._nside, theta, phi, nest=self.config.nest, lonlat=False)
         return self[index]

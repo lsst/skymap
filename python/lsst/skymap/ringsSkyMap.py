@@ -242,6 +242,8 @@ class RingsSkyMap(CachingSkyMap):
         return 0 if tractNum == self._ringNums[ringNum] else tractNum  # Allow wraparound
 
     def findTract(self, coord):
+        if not coord.isFinite():
+            raise ValueError(f"Position {coord} is not finite.")
         ringNum = self._decToRingNum(coord.getLatitude())
         if ringNum == -1:
             # Southern cap
@@ -266,6 +268,12 @@ class RingsSkyMap(CachingSkyMap):
         else:
             _ra = np.atleast_1d(ra)
             _dec = np.atleast_1d(dec)
+
+        finite = np.isfinite(_ra) & np.isfinite(_dec)
+        if not finite.all():
+            result = np.full(_ra.size, -1, dtype=np.int32)
+            result[finite] = self.findTractIdArray(_ra[finite], _dec[finite])
+            return result
 
         # Set default to -1 to distinguish from polar tracts
         indexes = np.full(_ra.size, -1, dtype=np.int32)

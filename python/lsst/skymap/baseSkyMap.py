@@ -182,6 +182,11 @@ class BaseSkyMap:
         result : `TractInfo`
             TractInfo of tract whose center is nearest the specified coord.
 
+        Raises
+        ------
+        ValueError
+            Raised if the position is not finite.
+
         Notes
         -----
         - If coord is equidistant between multiple sky tract centers then one
@@ -195,6 +200,8 @@ class BaseSkyMap:
            If tracts do not cover the whole sky then the returned tract may not
            include the coord.
         """
+        if not coord.isFinite():
+            raise ValueError(f"Position {coord} is not finite.")
         distTractInfoList = []
         for i, tractInfo in enumerate(self):
             angSep = coord.separation(tractInfo.getCtrCoord()).asDegrees()
@@ -224,7 +231,7 @@ class BaseSkyMap:
         Returns
         -------
         tractId : `numpy.ndarray`
-            Array of tract IDs
+            Array of tract IDs.  -1 if the position is not finite.
 
         Notes
         -----
@@ -240,7 +247,7 @@ class BaseSkyMap:
         coords = [geom.SpherePoint(r*units, d*units) for r, d in zip(np.atleast_1d(ra),
                                                                      np.atleast_1d(dec))]
 
-        tractId = np.array([self.findTract(coord).getId() for coord in coords])
+        tractId = np.array([self.findTract(coord).getId() if coord.isFinite() else -1 for coord in coords])
 
         return tractId
 
@@ -317,7 +324,7 @@ class BaseSkyMap:
         Returns
         -------
         tractId : `numpy.ndarray`
-            Array of tract IDs.
+            Array of tract IDs.  -1 if there is no appropriate patch.
         patchId : `numpy.ndarray`
             Array of sequential patch IDs.  -1 if there is no appropriate
             patch.
@@ -343,7 +350,7 @@ class BaseSkyMap:
         # This will be vectorized within each patch.
         patchIds = np.zeros(len(tractIds), dtype=np.int32) - 1
 
-        inds = value_indices(tractIds)
+        inds = value_indices(tractIds, ignore_value=-1)
         for tractId, (indices,) in inds.items():
             tract = self[tractId]
             wcs = tract.wcs

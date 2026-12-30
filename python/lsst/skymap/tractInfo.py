@@ -217,6 +217,8 @@ class TractInfo:
         except (lsst.pex.exceptions.DomainError, lsst.pex.exceptions.RuntimeError):
             # Point must be way off the tract
             raise LookupError("Unable to determine pixel position for coordinate %s" % (coord,))
+        if not all(np.isfinite(pixel)):
+            raise LookupError("Unable to determine pixel position for coordinate %s" % (coord,))
         pixelInd = geom.Point2I(pixel)
         if not self._bbox.contains(pixelInd):
             raise LookupError("coord %s is not in tract %s" % (coord, self.tract_id))

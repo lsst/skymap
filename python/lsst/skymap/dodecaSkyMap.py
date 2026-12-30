@@ -133,7 +133,14 @@ class DodecaSkyMap(BaseSkyMap):
         -------
         tractInfo : `TractInfo`
             Info for tract whose inner region includes the coord.
+
+        Raises
+        ------
+        ValueError
+            Raised if the position is not finite.
         """
+        if not coord.isFinite():
+            raise ValueError(f"Position {coord} is not finite.")
         return self[self._dodecahedron.getFaceInd(coord.getVector())]
 
     def getVersion(self):
