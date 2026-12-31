@@ -108,6 +108,27 @@ class SkyMapDimensionPackerTestCase(lsst.utils.tests.TestCase):
         self.assertLessEqual(packed_id.bit_length(), packer.maxBits)
         self.assertEqual(packer.unpack(packed_id), data_id)
 
+    def test_band_order(self):
+        """Test that the order of the bands in the configuration does not
+        matter, and that the integers need not be contiguous.
+        """
+        for bands in ({"r": 1, "g": 0}, {"g": 0, "r": 5}):
+            packer = SkyMapDimensionPacker(self.fixed, bands=bands, n_bands=6)
+            for band in bands:
+                data_id = DataCoordinate.standardize(
+                    skymap=self.fixed["skymap"],
+                    tract=2,
+                    patch=6,
+                    band=band,
+                    universe=self.universe
+                )
+                self.assertEqual(packer.unpack(packer.pack(data_id)), data_id)
+
+    def test_duplicate_band_index(self):
+        """Test that two bands cannot have the same integer."""
+        with self.assertRaises(ValueError):
+            SkyMapDimensionPacker(self.fixed, bands={"g": 0, "r": 0})
+
     def test_from_config_no_bands(self):
         data_id = DataCoordinate.standardize(
             skymap=self.fixed["skymap"],

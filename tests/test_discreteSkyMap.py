@@ -66,6 +66,32 @@ class DiscreteTestCase(skyMapTestCase.SkyMapTestCase):
             skyMap = self.getSkyMap(config=config)
             self.assertNotEqual(skyMap, defaultSkyMap)
 
+    def testDifferentSizes(self):
+        """Test that the patches of a tract do not depend on which other tracts
+        have been used, if the tracts have different numbers of patches.
+        """
+        config = self.getConfig()
+        config.raList = [10.0, 40.0, 70.0]
+        config.decList = [0.0, 0.0, 0.0]
+        config.radiusList = [1.0, 2.5, 1.5]
+
+        def getPatches(skyMap, index):
+            tract = skyMap[index]
+            nx, ny = tract.getNumPatches()
+            pairs = [(x, y) for y in range(ny) for x in range(nx)]
+            patches = [tract.getPatchInfo(pair) for pair in pairs]
+            self.assertEqual([patch.sequential_index for patch in patches], list(range(nx*ny)))
+            self.assertEqual([tract[i].index for i in range(nx*ny)], pairs)
+            return [(patch.index, patch.inner_bbox, patch.outer_bbox) for patch in patches]
+
+        alone = [getPatches(self.getSkyMap(config=config), index) for index in range(3)]
+        self.assertEqual(len({len(patches) for patches in alone}), 3)
+        skyMap = self.getSkyMap(config=config)
+        for tract in skyMap:
+            self.assertIsNotNone(tract)
+        for index in range(3):
+            self.assertEqual(getPatches(skyMap, index), alone[index])
+
     def testFindTractIdPatchIdArray(self):
         np.random.seed(12345)
 

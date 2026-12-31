@@ -400,6 +400,31 @@ class SkyMapTestCase(lsst.utils.tests.TestCase):
                     self.assertBBoxPolygonOk(polygon=patchInfo.getOuterSkyPolygon(tractWcs=wcs),
                                              bbox=patchInfo.getOuterBBox(), wcs=wcs)
 
+    def testNotFinite(self):
+        """Test that positions that are not finite are in no tract."""
+        skyMap = self.getSkyMap()
+        good = skyMap[0].getCtrCoord()
+        ra = good.getLongitude().asRadians()
+        dec = good.getLatitude().asRadians()
+        nan = float("nan")
+        for bad in ((nan, dec), (ra, nan), (nan, nan)):
+            coord = geom.SpherePoint(*bad, geom.radians)
+            with self.assertRaises(ValueError):
+                skyMap.findTract(coord)
+            with self.assertRaises(LookupError):
+                skyMap[0].findPatch(coord)
+            self.assertFalse(skyMap[0].contains(coord))
+        ras = np.array([nan, ra, ra, nan])
+        decs = np.array([dec, dec, nan, nan])
+        expected = skyMap.findTract(good).getId()
+        for degrees in (False, True):
+            unit = np.rad2deg if degrees else np.array
+            tractIds = skyMap.findTractIdArray(unit(ras), unit(decs), degrees=degrees)
+            np.testing.assert_array_equal(tractIds, [-1, expected, -1, -1])
+            tractIds, patchIds = skyMap.findTractIdPatchIdArray(unit(ras), unit(decs), degrees=degrees)
+            np.testing.assert_array_equal(tractIds, [-1, expected, -1, -1])
+            np.testing.assert_array_equal(patchIds == -1, [True, False, True, True])
+
     def testDm14809(self):
         """Generic version of test that DM-14809 has been fixed"""
         checkDm14809(self, self.getSkyMap())

@@ -172,12 +172,14 @@ class SkyMapDimensionPacker(DimensionPacker):
                 fixed.records["skymap"].patch_nx_max
                 * fixed.records["skymap"].patch_ny_max
             )
+        if len(set(bands.values())) != len(bands):
+            raise ValueError(f"Different bands have the same integer in {dict(bands)}.")
         super().__init__(fixed, dimensions)
         self._bands = bands
         self._n_bands = n_bands
         self._n_tracts = n_tracts
         self._n_patches = n_patches
-        self._bands_list = None
+        self._bands_by_index = {index: band for band, index in bands.items()}
 
     @classmethod
     def make_config_field(
@@ -269,8 +271,6 @@ class SkyMapDimensionPacker(DimensionPacker):
         d = {"skymap": self.fixed["skymap"]}
         if self._n_bands:
             index, packedId = divmod(packedId, (self._n_tracts * self._n_patches))
-            if self._bands_list is None:
-                self._bands_list = list(self._bands)
-            d["band"] = self._bands_list[index]
+            d["band"] = self._bands_by_index[index]
         d["tract"], d["patch"] = divmod(packedId, self._n_patches)
         return DataCoordinate.standardize(d, dimensions=self.dimensions)
